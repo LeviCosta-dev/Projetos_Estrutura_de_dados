@@ -1,0 +1,253 @@
+// Bibliotecas que vou usar e códigos de leitura
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+#define LEITURA_OK 1
+#define CLAUSULA_VAZIA 0
+#define ERRO_LEITURA -1
+
+// -1: false, 1: true, 0: indefinido(depende de outro literal)
+#define TRUE 1
+#define INDEFINIDO 0
+#define FALSE -1
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+// Structs
+
+typedef struct node
+{
+    int literal;
+    struct node* next;
+} node;
+
+typedef struct
+{
+    node* head;
+    node* tail;
+} clausula;
+
+typedef struct tree
+{
+    int literal;
+    bool valor;
+    int interpretacao; // -1: false, 1: true, 0: indefinido(depende de outro literal)
+    struct tree* filho_direita;
+    struct tree* filho_esquerda;
+}tree;
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+// Funções que vou usar
+
+void adicionar_na_clausula(clausula* c, int literal);
+void inicializar_clausula(clausula* c, int qnt_clausulas);
+void inicializar_tree(tree* t);
+int ler_cabecalho(int* qnt_literais, int* qnt_clausulas);
+int ler_clausulas(clausula* c, int qnt_clausulas);
+void liberar_clausula(clausula* c);
+void liberar_clausulas(clausula *c, int qnt_clausulas);
+void liberar_tree(tree *t);
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+int main(void)
+{
+    int qnt_literais, qnt_clausulas;
+
+    if (ler_cabecalho(&qnt_literais, &qnt_clausulas) == ERRO_LEITURA)
+    {
+        printf("Erro na leitura do arquivo!\n");
+        return 1;
+    }
+
+    // Uso calloc para todas as posições começarem como indefinidas(0)
+    // Array reponsável por guardar os valores das variáveis para acesso rápido
+    int* atribuicao = (int*) calloc(qnt_literais + 1, sizeof(int)); // Uso o +1 para a variável n ficar no índice n (a posição 0 não é usada)
+
+    if (atribuicao == NULL) // Testando se tem memória suficiente
+    {
+        printf("Erro de memoria!\n");
+        return 1;
+    }   
+
+    clausula c[qnt_clausulas];
+    inicializar_clausula(c, qnt_clausulas);
+    int status = ler_clausulas(c, qnt_clausulas);
+
+    if (status == ERRO_LEITURA)
+    {
+        printf("Erro na leitura do arquivo!\n");
+        return 1;
+    }
+
+    if (status == CLAUSULA_VAZIA)
+    {
+        printf("UNSAT!\n");
+        liberar_clausulas(c, qnt_clausulas);
+        // liberar_tree(&t);
+        free(atribuicao);
+        return 0;
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para adicionar um literal na clausula
+void adicionar_na_clausula(clausula* c, int literal)
+{
+    node* aux = (node*) malloc(sizeof(node));
+    aux->literal = literal;
+    aux->next = NULL;
+    
+    if (c->head == NULL)
+    {
+        c->head = aux;
+        c->tail = aux;
+        return;
+    }
+
+    c->tail->next = aux;
+    c->tail = aux;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para iniciar clausula
+void inicializar_clausula(clausula* c, int qnt_clausulas)
+{
+    for (int i = 0; i < qnt_clausulas; i++)
+    {
+        c[i].head = NULL;
+        c[i].tail = NULL;
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para inicializar a arvore
+void inicializar_tree(tree* t)
+{
+    t->filho_direita = NULL;
+    t->filho_esquerda = NULL;
+    t->interpretacao = INDEFINIDO;
+    t->literal = 0; // O literal da raiz é 0 porque a raiz não importa para a interpretação
+    t->valor = true;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para ler a quantidade de literais e de clausulas, ignorando as linhas de comentário
+int ler_cabecalho(int* qnt_literais, int* qnt_clausulas)
+{
+    char linha[256];
+
+    while (fgets(linha, sizeof(linha), stdin) != NULL)
+    {
+        if (linha[0] == 'c')
+        {
+            continue;
+        }
+
+        // sscanf lê de uma string ao invés do teclado/arquivo (a linha com o p cnf n1 n2 já foi lida e está salva em "linha")
+        if (sscanf(linha, "p cnf %d %d", qnt_literais, qnt_clausulas) == 2)
+        {
+            return LEITURA_OK;
+        }
+    }
+
+    return ERRO_LEITURA;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para ler as clausulas e se tiver uma vazia já retornar UNSAT (Se tiver vazia vai ficar expressão1 ^ expressão2 ^ 0 que dá falso sempre)
+int ler_clausulas(clausula* c, int qnt_clausulas)
+{
+    for (int i = 0; i < qnt_clausulas; i++)
+    {
+        int flag = 1;
+        while (1)
+        {
+            int aux;
+            if (scanf("%d", &aux) != 1)
+            {
+                return ERRO_LEITURA;
+            }
+            if (aux == 0 && flag)
+            {
+                return CLAUSULA_VAZIA;
+            }
+            
+            if (aux == 0)
+            {
+                break;
+            }
+            adicionar_na_clausula(&c[i], aux);
+            flag = 0;
+        }
+    }
+
+    return LEITURA_OK;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para liberar uma clausula
+void liberar_clausula(clausula* c)
+{
+    node *atual = c->head;
+
+    while(atual != NULL)
+    {
+        node *proximo = atual->next;
+        free(atual);
+        atual = proximo;
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para lberar o array de clausulas
+void liberar_clausulas(clausula *c, int qnt_clausulas)
+{
+    for (int i = 0; i < qnt_clausulas; i++)
+    {
+        liberar_clausula(&c[i]);
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+void liberar_tree(tree *t)
+{
+    if (t == NULL)
+    {
+        return;
+    }
+
+    liberar_tree(t->filho_direita);
+    liberar_tree(t->filho_esquerda);
+
+    free(t);
+}
