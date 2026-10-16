@@ -43,6 +43,9 @@ typedef struct tree
 // Funções que vou usar
 
 void adicionar_na_clausula(clausula* c, int literal);
+int avaliar_clausula(clausula* c, int* atribuicao);
+int avaliar_formula(clausula* c, int qnt_clausulas, int* atribuicao);
+tree* criar_subtree(int literal, bool valor);
 void inicializar_clausula(clausula* c, int qnt_clausulas);
 void inicializar_tree(tree* t);
 int ler_cabecalho(int* qnt_literais, int* qnt_clausulas);
@@ -50,6 +53,9 @@ int ler_clausulas(clausula* c, int qnt_clausulas);
 void liberar_clausula(clausula* c);
 void liberar_clausulas(clausula *c, int qnt_clausulas);
 void liberar_tree(tree *t);
+int proximo_literal_livre(int* atribuicao, int qnt_literais);
+int sat(tree* t, clausula* c, int qnt_clausulas, int* atribuicao, int qnt_literais);
+int valor_literal(int literal, int* atribuicao);
 
 
 // -------------------------------------------------------------------------------------------------------------------------------------------------------------//
@@ -58,6 +64,14 @@ void liberar_tree(tree *t);
 int main(void)
 {
     int qnt_literais, qnt_clausulas;
+    scanf("%d %d", &qnt_literais, &qnt_clausulas);
+
+    // Vendo se tem clausulas ou não, se não tiver, é sat automaticamente
+    if (qnt_clausulas == 0)
+    {
+        printf("SAT!\n");
+        return 0;
+    }
 
     if (ler_cabecalho(&qnt_literais, &qnt_clausulas) == ERRO_LEITURA)
     {
@@ -75,13 +89,17 @@ int main(void)
         return 1;
     }   
 
+    // Lendo as clausulas e checando se a leitura deu certo.
     clausula c[qnt_clausulas];
     inicializar_clausula(c, qnt_clausulas);
+
     int status = ler_clausulas(c, qnt_clausulas);
 
     if (status == ERRO_LEITURA)
     {
         printf("Erro na leitura do arquivo!\n");
+        liberar_clausulas(c, qnt_clausulas);
+        free(atribuicao);
         return 1;
     }
 
@@ -89,10 +107,40 @@ int main(void)
     {
         printf("UNSAT!\n");
         liberar_clausulas(c, qnt_clausulas);
-        // liberar_tree(&t);
         free(atribuicao);
         return 0;
     }
+
+
+    // Criando a árvore para começar a busca
+    tree *t = criar_subtree(0, true);
+
+    int decisao = sat(t, c, qnt_clausulas, atribuicao, qnt_literais);
+
+    if (decisao == TRUE)
+    {
+        printf("SAT!\n");
+        for (int i = 1; i <= qnt_literais; i++)
+        {
+            if (atribuicao[i] == TRUE)
+            {
+                printf("%d = 1\n", i);
+            }
+            else
+            {
+                printf("%d = 0\n", i);
+            }
+        }
+    }
+    else
+    {
+        printf("UNSAT!\n");
+    }
+
+    liberar_tree(t);
+    liberar_clausulas(c, qnt_clausulas);
+    free(atribuicao);
+    return 0;
 }
 
 
@@ -103,6 +151,10 @@ int main(void)
 void adicionar_na_clausula(clausula* c, int literal)
 {
     node* aux = (node*) malloc(sizeof(node));
+    if (aux == NULL) // Checando se ainda tem memória disponível para não quebrar o programa
+    {
+        return;
+    }
     aux->literal = literal;
     aux->next = NULL;
     
@@ -115,6 +167,92 @@ void adicionar_na_clausula(clausula* c, int literal)
 
     c->tail->next = aux;
     c->tail = aux;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para interpretação parcial da clausula. Como a clausula são OR, se achar um true retorna true, se não achar nenhum, se tiver uma variável ainda retorna indefinido, se não, retorna false
+int avaliar_clausula(clausula* c, int* atribuicao)
+{
+    node* aux = c->head;
+    bool flag = false;
+    while (aux != NULL)
+    {
+        int valor = valor_literal(aux->literal, atribuicao);
+        if (valor == TRUE)
+        {
+            return TRUE;
+        }
+
+        if (valor == INDEFINIDO)
+        {
+            flag = true;
+        }
+
+        aux = aux->next;
+    }
+
+    if (flag)
+    {
+        return INDEFINIDO;
+    }
+    else
+    {
+        return FALSE;
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para avaliar a fórmula(fazer a interpretação parcial das cláusulas). Como são AND, se achar um false retorna false(Vai para a atribuição de outra variável). Se não, procura por um indefinido. Se não tiver, retorna true (SAT)
+int avaliar_formula(clausula* c, int qnt_clausulas, int* atribuicao)
+{
+    bool flag = false;
+    for (int i = 0; i < qnt_clausulas; i++)
+    {
+        int avaliacao = avaliar_clausula(&c[i], atribuicao);
+        if (avaliacao == FALSE)
+        {
+            return FALSE;
+        }
+
+        if (avaliacao == INDEFINIDO)
+        {
+            flag = true;
+        }
+    }
+
+    if (flag)
+    {
+        return INDEFINIDO;
+    }
+    else
+    {
+        return TRUE;
+    }
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para criar um novo filho da árvore e colocar os valores
+tree* criar_subtree(int literal, bool valor)
+{
+    tree* aux = (tree*)malloc(sizeof(tree));
+    if (aux == NULL) // Checando se ainda tem memória disponível para não quebrar o programa
+    {
+        return NULL;
+    }
+    inicializar_tree(aux);
+    aux->literal = literal;
+    aux->valor = valor;
+
+    return aux;
 }
 
 
@@ -239,6 +377,7 @@ void liberar_clausulas(clausula *c, int qnt_clausulas)
 // -------------------------------------------------------------------------------------------------------------------------------------------------------------//
 
 
+// Função  para liberar memória da tree
 void liberar_tree(tree *t)
 {
     if (t == NULL)
@@ -250,4 +389,80 @@ void liberar_tree(tree *t)
     liberar_tree(t->filho_esquerda);
 
     free(t);
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+// Função para procurar qual o próximo literal livre
+int proximo_literal_livre(int* atribuicao, int qnt_literais)
+{
+    for (int i = 1; i <= qnt_literais; i++)
+    {
+        if (atribuicao[i] == INDEFINIDO)
+        {
+            return i;
+        }
+    }
+
+    return 0;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função do slide. Função para buscar uma combinação de variáveis da árvore que façam ser sat
+int sat(tree* t, clausula* c, int qnt_clausulas, int* atribuicao, int qnt_literais)
+{
+    int formula = avaliar_formula(c, qnt_clausulas, atribuicao);
+    t->interpretacao = formula;
+
+    if (formula == TRUE)
+    {
+        return TRUE;
+    }
+
+    if (formula == FALSE)
+    {
+        return FALSE;
+    }
+
+    int literal_livre = proximo_literal_livre(atribuicao, qnt_literais);
+
+    atribuicao[literal_livre] = TRUE;
+    t->filho_esquerda = criar_subtree(literal_livre, true);
+    int interpretacao_parcial = sat(t->filho_esquerda, c, qnt_clausulas, atribuicao, qnt_literais);
+    
+    if (interpretacao_parcial == TRUE)
+    {
+        return TRUE;
+    }
+
+    atribuicao[literal_livre] = FALSE;
+    t->filho_direita = criar_subtree(literal_livre, false);
+    interpretacao_parcial = sat(t->filho_direita, c, qnt_clausulas, atribuicao, qnt_literais);
+
+    if (interpretacao_parcial == TRUE)
+    {
+        return TRUE;
+    }
+
+    atribuicao[literal_livre] = INDEFINIDO;
+    return FALSE;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para fazer a negação de um literal, se necessário
+int valor_literal(int literal, int* atribuicao)
+{
+    if (literal < 0)
+    {
+        return -atribuicao[-literal];
+    }
+
+    return atribuicao[literal];
 }
