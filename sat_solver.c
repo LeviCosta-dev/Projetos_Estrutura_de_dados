@@ -67,18 +67,18 @@ int main(void)
     scanf("%d %d", &qnt_literais, &qnt_clausulas);
 
     // Vendo se tem clausulas ou não, se não tiver, é sat automaticamente
-    if (qnt_clausulas == 0)
-    {
-        printf("SAT!\n");
-        return 0;
-    }
-
+    
     if (ler_cabecalho(&qnt_literais, &qnt_clausulas) == ERRO_LEITURA)
     {
         printf("Erro na leitura do arquivo!\n");
         return 1;
     }
-
+    
+    if (qnt_clausulas == 0)
+    {
+        printf("\nSAT!\n");
+        return 0;
+    }
     // Uso calloc para todas as posições começarem como indefinidas(0)
     // Array reponsável por guardar os valores das variáveis para acesso rápido
     int* atribuicao = (int*) calloc(qnt_literais + 1, sizeof(int)); // Uso o +1 para a variável n ficar no índice n (a posição 0 não é usada)
@@ -119,7 +119,7 @@ int main(void)
 
     if (decisao == TRUE)
     {
-        printf("SAT!\n");
+        printf("\nSAT!\n");
         for (int i = 1; i <= qnt_literais; i++)
         {
             if (atribuicao[i] == TRUE)
