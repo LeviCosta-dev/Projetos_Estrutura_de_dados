@@ -63,7 +63,7 @@ int valor_literal(int literal, int* atribuicao);
 int main(void)
 {
     int qnt_literais, qnt_clausulas;
-    scanf("%d %d", &qnt_literais, &qnt_clausulas);
+    // scanf("%d %d", &qnt_literais, &qnt_clausulas);
 
     // Vendo se tem clausulas ou não, se não tiver, é sat automaticamente
     
