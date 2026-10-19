@@ -1,161 +1,138 @@
 
-#include <stdio.h>
 #include <stdlib.h>
-long comps = 0;
-typedef struct No {
-    int chave;
-    struct No *prox;
+#include <stdio.h>
+#include <time.h>
 
-} No;
+#define N 1000
+#define QTD_SORTEIOS 50
 
-No *lista_insere(No *ini, int k) {
+struct No{
+    int dado;
+    struct No *proximo;
+};
+
+typedef struct No No;
+
+No* inserir_lista(No *inicio, int valor){
     No *novo = malloc(sizeof(No));
-    novo->chave = k;
-    novo->prox = ini;
+    novo->dado = valor;
+    novo->proximo = inicio;
+
     return novo;
 }
-No *lista_busca(No *ini, int k) {
-
-    for (No *p = ini; p != NULL; p = p->prox) {
-        comps++;
-        if (p->chave == k) {
-            return p;
+int busca_lista(No* inicio, int dado_sorteado, int* comparacoes){
+    *comparacoes = 0;
+    No* atual = inicio;
+    while(atual != NULL){
+        (*comparacoes)++;
+        if(atual->dado == dado_sorteado){
+            return 1;
         }
+        atual = atual->proximo;
     }
-    return NULL;
+    return 0;
 }
-void lista_libera(No *ini) {
-    while (ini) {
-        No *prox = ini->prox;
-        free(ini);
-        ini = prox;
+void liberar_lista(No* inicio){
+    while(inicio!=NULL){
+        No* temporario = inicio;
+        inicio = inicio->proximo;
+        free(temporario);
     }
 }
 
-typedef struct Nodo {
-    int chave;
-    struct Nodo *esq, *dir;
+// ---------- //
 
-} Nodo;
+typedef struct NoABB{
+    int dado;
+    struct NoABB* esquerda;
+    struct NoABB* direita;
+} NoABB;
 
-Nodo *abb_insere(Nodo *raiz, int k) {
-    Nodo *novo = malloc(sizeof(Nodo));
-    novo->chave = k;
-    novo->esq = novo->dir = NULL;
-    if (raiz == NULL) {
-        return novo;
-    }
-    Nodo *atual = raiz;
-    for (;;) {
-        if (k < atual->chave) {
-            if (atual->esq == NULL) {
-                atual->esq = novo;
-                break;  
-            }
-            atual = atual->esq;
-        }
-        else {
-
-            if (atual->dir == NULL) {
-                atual->dir = novo;
-                break;
-            }
-
-            atual = atual->dir;
-        }
+NoABB* criar_no_abb(int valor){
+    NoABB* novo = (NoABB*)malloc(sizeof(NoABB));
+    novo->dado = valor;
+    novo->esquerda = NULL;
+    novo->direita = NULL;
+    return novo;
+}
+NoABB* inserir_na_abb(NoABB* raiz, int valor){
+    if(raiz == NULL) return criar_no_abb(valor);
+    if(valor < raiz->dado){
+        raiz->esquerda = inserir_na_abb(raiz->esquerda, valor);
+    }else if(valor > raiz->dado){
+        raiz->direita = inserir_na_abb(raiz->direita, valor);
     }
     return raiz;
 }
-Nodo *abb_busca(Nodo *raiz, int k) {
-    Nodo *atual = raiz;
-    while (atual != NULL) {
-        comps++;
-        if (k == atual->chave) {
-            return atual;
-        }
-        atual = (k < atual->chave) ? atual->esq : atual->dir;
+int buscar_ABB(NoABB* raiz, int valor, int *comparacoes){
+    if (raiz == NULL) return 0;
+    (*comparacoes)++;
+    if (valor == raiz->dado) {
+        return 1;
+    } else if (valor < raiz->dado) {
+        return buscar_ABB(raiz->esquerda, valor, comparacoes);
+    } else {
+        return buscar_ABB(raiz->direita, valor, comparacoes);
     }
-    return NULL;
 }
 
-void abb_libera(Nodo *raiz) {
-    if (raiz == NULL) {
-        return;
+void liberar_ABB(NoABB* raiz){
+    if(raiz!=NULL){
+        liberar_ABB(raiz->esquerda);
+        liberar_ABB(raiz->direita);
+        free(raiz);
+    }
+}
+
+//-----------------//
+
+int main(){
+    srand(time(NULL));
+
+    No* lista = NULL;
+    NoABB* abb = NULL;
+
+    printf("GERANDO E INSERINDO %d DADOS NAS ESTRUTURAS...\n", N);
+    
+    for (int i = 0; i<N; i++){
+        int sorteado = rand()%10000;
+        lista = inserir_lista(lista, sorteado);
+        abb = inserir_na_abb(abb, sorteado);
     }
 
-    abb_libera(raiz->esq);
-    abb_libera(raiz->dir);
-    free(raiz);
-}
-
-long aleat(long n) {
-
-    return (((long)rand() << 15) | rand()) % n;
-}
-
-int main(void) {
-
-    int tamanhos[] = {1000, 2000, 3000, 4000, 5000,
-                      6000, 7000, 8000, 9000, 10000};
-
-    int n_tamanhos = sizeof(tamanhos) / sizeof(tamanhos[0]);
-
-    int n_sorteios = 1000;
-    srand(42);
-    FILE *f = fopen("resultados.csv", "w");
-
-    if (!f) {
-        perror("resultados.csv");
+    FILE* csv = fopen("mediadecomparacoes.csv", "w");
+    if(csv == NULL){
+        printf("Erro ao criar arquivo mediadecomparacoes.csv\n");
         return 1;
     }
-    fprintf(f, "n,comps_lista,comps_abb\n");
-    for (int t = 0; t < n_tamanhos; t++) {
-        int n = tamanhos[t];
-        int *chaves = malloc(n * sizeof(int));
-        for (int i = 0; i < n; i++) {
-            chaves[i] = i + 1;
+    fprintf(csv, "Sorteio,Alvo,Comp_Lista,Comp_ABB\n");
+    printf("EXECUTANDO %d SORTEIOS E CONTANDO COMPARAÇÕES \n\n", QTD_SORTEIOS);
+
+    for (int i = 1;i <= QTD_SORTEIOS; i++){
+        int alvo = rand()%10000;
+        int comparacoes_lista = 0;
+        int comparacoes_abb = 0;
+
+        busca_lista(lista, alvo, &comparacoes_lista);
+        buscar_ABB(abb,alvo,&comparacoes_abb);
+
+        fprintf(csv, "%d,%d,%d,%d\n", i, alvo, comparacoes_lista, comparacoes_abb);
+        
+        if (i <= 5) {
+            printf("Sorteio %2d | Alvo: %4d | Lista: %4d comp. | ABB: %2d comp.\n",
+                   i, alvo, comparacoes_lista, comparacoes_abb);
         }
-        for (int i = n - 1; i > 0; i--) {
-            int j = (int)aleat(i + 1);
-            int tmp = chaves[i];
-            chaves[i] = chaves[j];
-            chaves[j] = tmp;
-        }
-
-        No *lista = NULL;
-        Nodo *abb = NULL;
-
-        for (int i = 0; i < n; i++) {
-            lista = lista_insere(lista, chaves[i]);
-            abb   = abb_insere(abb, chaves[i]);
-        }
-
-        long total_lista = 0;
-        long total_abb = 0;
-
-        for (int s = 0; s < n_sorteios; s++) {
-
-            int k = chaves[aleat(n)];
-            comps = 0;
-            lista_busca(lista, k);
-            total_lista += comps; 
-            comps = 0;
-            abb_busca(abb, k);
-            total_abb += comps;
-        }
-        double media_lista = (double)total_lista / n_sorteios;
-        double media_abb   = (double)total_abb   / n_sorteios;
-        printf("n = %6d | Lista: %9.1f | ABB: %5.1f\n",
-               n, media_lista, media_abb);
-        fprintf(f, "%d,%.2f,%.2f\n", n, media_lista, media_abb);
-        lista_libera(lista);
-        abb_libera(abb);
-        free(chaves);
     }
+    fclose(csv);
+    printf("... \n Dados salvos com sucesso em mediadecomparacoes.csv\n");
+   
+    liberar_lista(lista);
+    liberar_ABB(abb);
 
-    fclose(f);
+ // Navega para a pasta output e chama o Rscript
+    system("cd /d \"C:\\Users\\olive\\OneDrive\\Desktop\\Estrutura de Dados\\projeto\\arvorexlista\\output\" && \"C:\\Program Files\\R\\R-4.6.1\\bin\\Rscript.exe\" grafico.R");
 
-    printf("\nResultados gravados em resultados.csv\n");
-
+    // Abre a imagem criada na pasta output
+    system("cmd /c start \"\" \"C:\\Users\\olive\\OneDrive\\Desktop\\Estrutura de Dados\\projeto\\arvorexlista\\output\\grafico_comparacao.png\"");
     return 0;
 }
