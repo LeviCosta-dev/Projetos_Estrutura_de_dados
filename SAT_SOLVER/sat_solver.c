@@ -54,6 +54,7 @@ void liberar_clausulas(clausula *c, int qnt_clausulas);
 void liberar_tree(tree *t);
 int proximo_literal_livre(int* atribuicao, int qnt_literais);
 int sat(tree* t, clausula* c, int qnt_clausulas, int* atribuicao, int qnt_literais);
+void pular_comentarios(void);
 int valor_literal(int literal, int* atribuicao);
 
 
@@ -69,7 +70,7 @@ int main(void)
     
     if (ler_cabecalho(&qnt_literais, &qnt_clausulas) == ERRO_LEITURA)
     {
-        printf("Erro na leitura do arquivo!\n");
+        printf("\nErro na leitura do arquivo!\n");
         return 1;
     }
     
@@ -84,7 +85,7 @@ int main(void)
 
     if (atribuicao == NULL) // Testando se tem memória suficiente
     {
-        printf("Erro de memoria!\n");
+        printf("\nErro de memoria!\n");
         return 1;
     }   
 
@@ -96,7 +97,7 @@ int main(void)
 
     if (status == ERRO_LEITURA)
     {
-        printf("Erro na leitura do arquivo!\n");
+        printf("\nErro na leitura do arquivo!\n");
         liberar_clausulas(c, qnt_clausulas);
         free(atribuicao);
         return 1;
@@ -104,7 +105,7 @@ int main(void)
 
     if (status == CLAUSULA_VAZIA)
     {
-        printf("UNSAT!\n");
+        printf("\nUNSAT!\n");
         liberar_clausulas(c, qnt_clausulas);
         free(atribuicao);
         return 0;
@@ -133,7 +134,7 @@ int main(void)
     }
     else
     {
-        printf("UNSAT!\n");
+        printf("\nUNSAT!\n");
     }
 
     liberar_tree(t);
@@ -320,6 +321,7 @@ int ler_clausulas(clausula* c, int qnt_clausulas)
         int flag = 1;
         while (1)
         {
+            pular_comentarios();
             int aux;
             if (scanf("%d", &aux) != 1)
             {
@@ -405,6 +407,34 @@ int proximo_literal_livre(int* atribuicao, int qnt_literais)
     }
 
     return 0;
+}
+
+
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------//
+
+
+// Função para tratar de comentários entre as cláusulas
+void pular_comentarios(void)
+{
+    int ch = getc(stdin);
+
+    while (ch != EOF)
+    {
+        if (ch == 'c')
+        {
+            while (ch != '\n' && ch != EOF)
+            {
+                ch = getc(stdin);
+            }
+        }
+        else if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r')
+        {
+            ungetc(ch, stdin);
+            return;
+        }
+
+        ch = getc(stdin);
+    }
 }
 
 
