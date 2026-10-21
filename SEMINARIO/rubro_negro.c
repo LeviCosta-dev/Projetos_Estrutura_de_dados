@@ -30,87 +30,87 @@ ArvoreRubroNegro* criar_arvore() {
     return arvore;
 }
 
-void rotacionar_esquerda(ArvoreRubroNegro *arvore, No *x) {
-    No *y = x->direita;
-    x->direita = y->esquerda;
+void rotacionar_esquerda(ArvoreRubroNegro *arvore, No *no_pivo) {
+    No *filho_direito = no_pivo->direita;
+    no_pivo->direita = filho_direito->esquerda;
 
-    if (y->esquerda != arvore->nulo) {
-        y->esquerda->pai = x;
+    if (filho_direito->esquerda != arvore->nulo) {
+        filho_direito->esquerda->pai = no_pivo;
     }
 
-    y->pai = x->pai;
+    filho_direito->pai = no_pivo->pai;
 
-    if (x->pai == arvore->nulo) {
-        arvore->raiz = y;
-    } else if (x == x->pai->esquerda) {
-        x->pai->esquerda = y;
+    if (no_pivo->pai == arvore->nulo) {
+        arvore->raiz = filho_direito;
+    } else if (no_pivo == no_pivo->pai->esquerda) {
+        no_pivo->pai->esquerda = filho_direito;
     } else {
-        x->pai->direita = y;
+        no_pivo->pai->direita = filho_direito;
     }
 
-    y->esquerda = x;
-    x->pai = y;
+    filho_direito->esquerda = no_pivo;
+    no_pivo->pai = filho_direito;
 }
 
-void rotacionar_direita(ArvoreRubroNegro *arvore, No *y) {
-    No *x = y->esquerda;
-    y->esquerda = x->direita;
+void rotacionar_direita(ArvoreRubroNegro *arvore, No *no_pivo) {
+    No *filho_esquerdo = no_pivo->esquerda;
+    no_pivo->esquerda = filho_esquerdo->direita;
 
-    if (x->direita != arvore->nulo) {
-        x->direita->pai = y;
+    if (filho_esquerdo->direita != arvore->nulo) {
+        filho_esquerdo->direita->pai = no_pivo;
     }
 
-    x->pai = y->pai;
+    filho_esquerdo->pai = no_pivo->pai;
 
-    if (y->pai == arvore->nulo) {
-        arvore->raiz = x;
-    } else if (y == y->pai->direita) {
-        y->pai->direita = x;
+    if (no_pivo->pai == arvore->nulo) {
+        arvore->raiz = filho_esquerdo;
+    } else if (no_pivo == no_pivo->pai->direita) {
+        no_pivo->pai->direita = filho_esquerdo;
     } else {
-        y->pai->esquerda = x;
+        no_pivo->pai->esquerda = filho_esquerdo;
     }
 
-    x->direita = y;
-    y->pai = x;
+    filho_esquerdo->direita = no_pivo;
+    no_pivo->pai = filho_esquerdo;
 }
 
-void ajustar_insercao(ArvoreRubroNegro *arvore, No *k) {
+void ajustar_insercao(ArvoreRubroNegro *arvore, No *no_atual) {
     No *tio;
-    while (k->pai->cor == VERMELHO) {
-        if (k->pai == k->pai->pai->esquerda) {
-            tio = k->pai->pai->direita;
+    while (no_atual->pai->cor == VERMELHO) {
+        if (no_atual->pai == no_atual->pai->pai->esquerda) {
+            tio = no_atual->pai->pai->direita;
             if (tio->cor == VERMELHO) {
-                k->pai->cor = PRETO;
+                no_atual->pai->cor = PRETO;
                 tio->cor = PRETO;
-                k->pai->pai->cor = VERMELHO;
-                k = k->pai->pai;
+                no_atual->pai->pai->cor = VERMELHO;
+                no_atual = no_atual->pai->pai;
             } else {
-                if (k == k->pai->direita) {
-                    k = k->pai;
-                    rotacionar_esquerda(arvore, k);
+                if (no_atual == no_atual->pai->direita) {
+                    no_atual = no_atual->pai;
+                    rotacionar_esquerda(arvore, no_atual);
                 }
-                k->pai->cor = PRETO;
-                k->pai->pai->cor = VERMELHO;
-                rotacionar_direita(arvore, k->pai->pai);
+                no_atual->pai->cor = PRETO;
+                no_atual->pai->pai->cor = VERMELHO;
+                rotacionar_direita(arvore, no_atual->pai->pai);
             }
         } else {
-            tio = k->pai->pai->esquerda;
+            tio = no_atual->pai->pai->esquerda;
             if (tio->cor == VERMELHO) {
-                k->pai->cor = PRETO;
+                no_atual->pai->cor = PRETO;
                 tio->cor = PRETO;
-                k->pai->pai->cor = VERMELHO;
-                k = k->pai->pai;
+                no_atual->pai->pai->cor = VERMELHO;
+                no_atual = no_atual->pai->pai;
             } else {
-                if (k == k->pai->esquerda) {
-                    k = k->pai;
-                    rotacionar_direita(arvore, k);
+                if (no_atual == no_atual->pai->esquerda) {
+                    no_atual = no_atual->pai;
+                    rotacionar_direita(arvore, no_atual);
                 }
-                k->pai->cor = PRETO;
-                k->pai->pai->cor = VERMELHO;
-                rotacionar_esquerda(arvore, k->pai->pai);
+                no_atual->pai->cor = PRETO;
+                no_atual->pai->pai->cor = VERMELHO;
+                rotacionar_esquerda(arvore, no_atual->pai->pai);
             }
         }
-        if (k == arvore->raiz) {
+        if (no_atual == arvore->raiz) {
             break;
         }
     }
@@ -118,169 +118,169 @@ void ajustar_insercao(ArvoreRubroNegro *arvore, No *k) {
 }
 
 void inserir(ArvoreRubroNegro *arvore, int valor) {
-    No *no = (No *)malloc(sizeof(No));
-    no->valor = valor;
-    no->cor = VERMELHO;
-    no->esquerda = arvore->nulo;
-    no->direita = arvore->nulo;
-    no->pai = arvore->nulo;
+    No *novo_no = (No *)malloc(sizeof(No));
+    novo_no->valor = valor;
+    novo_no->cor = VERMELHO;
+    novo_no->esquerda = arvore->nulo;
+    novo_no->direita = arvore->nulo;
+    novo_no->pai = arvore->nulo;
 
-    No *y = arvore->nulo;
-    No *x = arvore->raiz;
+    No *no_pai_destino = arvore->nulo;
+    No *no_posicao_atual = arvore->raiz;
 
-    while (x != arvore->nulo) {
-        y = x;
-        if (no->valor < x->valor) {
-            x = x->esquerda;
+    while (no_posicao_atual != arvore->nulo) {
+        no_pai_destino = no_posicao_atual;
+        if (novo_no->valor < no_posicao_atual->valor) {
+            no_posicao_atual = no_posicao_atual->esquerda;
         } else {
-            x = x->direita;
+            no_posicao_atual = no_posicao_atual->direita;
         }
     }
 
-    no->pai = y;
-    if (y == arvore->nulo) {
-        arvore->raiz = no;
-    } else if (no->valor < y->valor) {
-        y->esquerda = no;
+    novo_no->pai = no_pai_destino;
+    if (no_pai_destino == arvore->nulo) {
+        arvore->raiz = novo_no;
+    } else if (novo_no->valor < no_pai_destino->valor) {
+        no_pai_destino->esquerda = novo_no;
     } else {
-        y->direita = no;
+        no_pai_destino->direita = novo_no;
     }
 
-    if (no->pai == arvore->nulo) {
-        no->cor = PRETO;
+    if (novo_no->pai == arvore->nulo) {
+        novo_no->cor = PRETO;
         return;
     }
 
-    if (no->pai->pai == arvore->nulo) {
+    if (novo_no->pai->pai == arvore->nulo) {
         return;
     }
 
-    ajustar_insercao(arvore, no);
+    ajustar_insercao(arvore, novo_no);
 }
 
-void transplantar(ArvoreRubroNegro *arvore, No *u, No *v) {
-    if (u->pai == arvore->nulo) {
-        arvore->raiz = v;
-    } else if (u == u->pai->esquerda) {
-        u->pai->esquerda = v;
+void transplantar(ArvoreRubroNegro *arvore, No *no_antigo, No *no_novo) {
+    if (no_antigo->pai == arvore->nulo) {
+        arvore->raiz = no_novo;
+    } else if (no_antigo == no_antigo->pai->esquerda) {
+        no_antigo->pai->esquerda = no_novo;
     } else {
-        u->pai->direita = v;
+        no_antigo->pai->direita = no_novo;
     }
-    v->pai = u->pai;
+    no_novo->pai = no_antigo->pai;
 }
 
-No* minimo(ArvoreRubroNegro *arvore, No *no) {
-    while (no->esquerda != arvore->nulo) {
-        no = no->esquerda;
+No* minimo(ArvoreRubroNegro *arvore, No *no_subarvore) {
+    while (no_subarvore->esquerda != arvore->nulo) {
+        no_subarvore = no_subarvore->esquerda;
     }
-    return no;
+    return no_subarvore;
 }
 
-void ajustar_remocao(ArvoreRubroNegro *arvore, No *x) {
+void ajustar_remocao(ArvoreRubroNegro *arvore, No *no_ajuste) {
     No *irmao;
-    while (x != arvore->raiz && x->cor == PRETO) {
-        if (x == x->pai->esquerda) {
-            irmao = x->pai->direita;
+    while (no_ajuste != arvore->raiz && no_ajuste->cor == PRETO) {
+        if (no_ajuste == no_ajuste->pai->esquerda) {
+            irmao = no_ajuste->pai->direita;
             if (irmao->cor == VERMELHO) {
                 irmao->cor = PRETO;
-                x->pai->cor = VERMELHO;
-                rotacionar_esquerda(arvore, x->pai);
-                irmao = x->pai->direita;
+                no_ajuste->pai->cor = VERMELHO;
+                rotacionar_esquerda(arvore, no_ajuste->pai);
+                irmao = no_ajuste->pai->direita;
             }
 
             if (irmao->esquerda->cor == PRETO && irmao->direita->cor == PRETO) {
                 irmao->cor = VERMELHO;
-                x = x->pai;
+                no_ajuste = no_ajuste->pai;
             } else {
                 if (irmao->direita->cor == PRETO) {
                     irmao->esquerda->cor = PRETO;
                     irmao->cor = VERMELHO;
                     rotacionar_direita(arvore, irmao);
-                    irmao = x->pai->direita;
+                    irmao = no_ajuste->pai->direita;
                 }
 
-                irmao->cor = x->pai->cor;
-                x->pai->cor = PRETO;
+                irmao->cor = no_ajuste->pai->cor;
+                no_ajuste->pai->cor = PRETO;
                 irmao->direita->cor = PRETO;
-                rotacionar_esquerda(arvore, x->pai);
-                x = arvore->raiz;
+                rotacionar_esquerda(arvore, no_ajuste->pai);
+                no_ajuste = arvore->raiz;
             }
         } else {
-            irmao = x->pai->esquerda;
+            irmao = no_ajuste->pai->esquerda;
             if (irmao->cor == VERMELHO) {
                 irmao->cor = PRETO;
-                x->pai->cor = VERMELHO;
-                rotacionar_direita(arvore, x->pai);
-                irmao = x->pai->esquerda;
+                no_ajuste->pai->cor = VERMELHO;
+                rotacionar_direita(arvore, no_ajuste->pai);
+                irmao = no_ajuste->pai->esquerda;
             }
 
             if (irmao->direita->cor == PRETO && irmao->esquerda->cor == PRETO) {
                 irmao->cor = VERMELHO;
-                x = x->pai;
+                no_ajuste = no_ajuste->pai;
             } else {
                 if (irmao->esquerda->cor == PRETO) {
                     irmao->direita->cor = PRETO;
                     irmao->cor = VERMELHO;
                     rotacionar_esquerda(arvore, irmao);
-                    irmao = x->pai->esquerda;
+                    irmao = no_ajuste->pai->esquerda;
                 }
 
-                irmao->cor = x->pai->cor;
-                x->pai->cor = PRETO;
+                irmao->cor = no_ajuste->pai->cor;
+                no_ajuste->pai->cor = PRETO;
                 irmao->esquerda->cor = PRETO;
-                rotacionar_direita(arvore, x->pai);
-                x = arvore->raiz;
+                rotacionar_direita(arvore, no_ajuste->pai);
+                no_ajuste = arvore->raiz;
             }
         }
     }
-    x->cor = PRETO;
+    no_ajuste->cor = PRETO;
 }
 
 int remover(ArvoreRubroNegro *arvore, int valor) {
-    No *z = arvore->raiz;
-    while (z != arvore->nulo && z->valor != valor) {
-        if (valor < z->valor) {
-            z = z->esquerda;
+    No *no_remover = arvore->raiz;
+    while (no_remover != arvore->nulo && no_remover->valor != valor) {
+        if (valor < no_remover->valor) {
+            no_remover = no_remover->esquerda;
         } else {
-            z = z->direita;
+            no_remover = no_remover->direita;
         }
     }
 
-    if (z == arvore->nulo) {
+    if (no_remover == arvore->nulo) {
         return 0;
     }
 
-    No *y = z;
-    No *x;
-    Cor cor_original_y = y->cor;
+    No *no_substituto = no_remover;
+    No *no_filho_substituto;
+    Cor cor_original_substituto = no_substituto->cor;
 
-    if (z->esquerda == arvore->nulo) {
-        x = z->direita;
-        transplantar(arvore, z, z->direita);
-    } else if (z->direita == arvore->nulo) {
-        x = z->esquerda;
-        transplantar(arvore, z, z->esquerda);
+    if (no_remover->esquerda == arvore->nulo) {
+        no_filho_substituto = no_remover->direita;
+        transplantar(arvore, no_remover, no_remover->direita);
+    } else if (no_remover->direita == arvore->nulo) {
+        no_filho_substituto = no_remover->esquerda;
+        transplantar(arvore, no_remover, no_remover->esquerda);
     } else {
-        y = minimo(arvore, z->direita);
-        cor_original_y = y->cor;
-        x = y->direita;
-        if (y->pai == z) {
-            x->pai = y;
+        no_substituto = minimo(arvore, no_remover->direita);
+        cor_original_substituto = no_substituto->cor;
+        no_filho_substituto = no_substituto->direita;
+        if (no_substituto->pai == no_remover) {
+            no_filho_substituto->pai = no_substituto;
         } else {
-            transplantar(arvore, y, y->direita);
-            y->direita = z->direita;
-            y->direita->pai = y;
+            transplantar(arvore, no_substituto, no_substituto->direita);
+            no_substituto->direita = no_remover->direita;
+            no_substituto->direita->pai = no_substituto;
         }
-        transplantar(arvore, z, y);
-        y->esquerda = z->esquerda;
-        y->esquerda->pai = y;
-        y->cor = z->cor;
+        transplantar(arvore, no_remover, no_substituto);
+        no_substituto->esquerda = no_remover->esquerda;
+        no_substituto->esquerda->pai = no_substituto;
+        no_substituto->cor = no_remover->cor;
     }
 
-    free(z);
+    free(no_remover);
 
-    if (cor_original_y == PRETO) {
-        ajustar_remocao(arvore, x);
+    if (cor_original_substituto == PRETO) {
+        ajustar_remocao(arvore, no_filho_substituto);
     }
 
     return 1;
@@ -303,7 +303,7 @@ No* buscar(ArvoreRubroNegro *arvore, int valor) {
 void exibi_em_ordem_rec(ArvoreRubroNegro *arvore, No *no) {
     if (no != arvore->nulo) {
         exibi_em_ordem_rec(arvore, no->esquerda);
-        printf("%d (%s) ", no->valor, no->cor == VERMELHO ? "VERMELHO" : "PRETO");
+        printf("[%d](%c) ", no->valor, no->cor == VERMELHO ? 'V' : 'P');
         exibi_em_ordem_rec(arvore, no->direita);
     }
 }
@@ -327,18 +327,28 @@ void liberar_arvore(ArvoreRubroNegro *arvore) {
     free(arvore);
 }
 
+int confirmar_continuacao() {
+    int opcao;
+    printf("\nDeseja voltar ao menu principal?\n");
+    printf("1 - Sim (Voltar ao Menu)\n");
+    printf("2 - Nao (Sair do Programa)\n");
+    printf("Escolha uma opcao: ");
+    scanf("%d", &opcao);
+    return (opcao == 1);
+}
+
 int main() {
-    int n, valor;
+    int quantidade_elementos, valor;
     ArvoreRubroNegro *arvore = criar_arvore();
 
     printf("Digite a quantidade de elementos a inserir: ");
-    if (scanf("%d", &n) != 1 || n <= 0) {
+    if (scanf("%d", &quantidade_elementos) != 1 || quantidade_elementos <= 0) {
         liberar_arvore(arvore);
         return 1;
     }
 
-    printf("Digite os %d elementos separados por espaco: ", n);
-    for (int i = 0; i < n; i++) {
+    printf("Digite os %d elementos separados por espaco: ", quantidade_elementos);
+    for (int i = 0; i < quantidade_elementos; i++) {
         scanf("%d", &valor);
         inserir(arvore, valor);
     }
@@ -349,7 +359,7 @@ int main() {
         printf("1 - Inserir elemento\n");
         printf("2 - Remover elemento\n");
         printf("3 - Buscar elemento\n");
-        printf("4 - Exibir em ordem com cores\n");
+        printf("4 - Exibir em ordem\n");
         printf("5 - Sair\n");
         printf("Escolha uma opcao: ");
         scanf("%d", &escolha);
@@ -359,6 +369,9 @@ int main() {
             scanf("%d", &valor);
             inserir(arvore, valor);
             printf("Valor inserido com sucesso.\n");
+            if (!confirmar_continuacao()) {
+                break;
+            }
         } else if (escolha == 2) {
             printf("Digite o valor a remover: ");
             scanf("%d", &valor);
@@ -367,18 +380,31 @@ int main() {
             } else {
                 printf("Valor %d nao encontrado na arvore.\n", valor);
             }
+            if (!confirmar_continuacao()) {
+                break;
+            }
         } else if (escolha == 3) {
             printf("Digite o valor a buscar: ");
             scanf("%d", &valor);
-            No *resultado = buscar(arvore, valor);
-            if (resultado != arvore->nulo) {
-                printf("Valor %d encontrado! Cor: %s\n", resultado->valor, resultado->cor == VERMELHO ? "VERMELHO" : "PRETO");
+            No *resultado_busca = buscar(arvore, valor);
+            if (resultado_busca != arvore->nulo) {
+                printf("Valor %d encontrado! Cor: [%d](%c)\n", resultado_busca->valor, resultado_busca->valor, resultado_busca->cor == VERMELHO ? 'V' : 'P');
             } else {
                 printf("Valor %d nao encontrado na arvore.\n", valor);
+            }
+            if (!confirmar_continuacao()) {
+                break;
             }
         } else if (escolha == 4) {
             printf("Arvore em ordem: ");
             exibir_em_ordem(arvore);
+            if (!confirmar_continuacao()) {
+                break;
+            }
+        } else if (escolha == 5) {
+            printf("Encerrando o programa...\n");
+        } else {
+            printf("Opcao invalida.\n");
         }
     }
 
